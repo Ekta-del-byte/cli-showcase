@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TermChat – private team chat inside your terminal</title>
+<meta name="description" content="TermChat is an end-to-end encrypted team chat that runs in the terminal. No account. The server can’t read your messages.">
+<meta property="og:title" content="TermChat – private team chat inside your terminal">
+<meta property="og:description" content="Chat, share code, files and voice notes. Locked on your device, so even the server can’t read it.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0c111b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c111b'/%3E%3Cpath d='M8 11l6 5-6 5M17 22h8' stroke='%237cb7ff' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{ink:'#0c111b',panel:'#131a28',deep:'#0a0e17',line:'#25304a',soft:'#9aa7bf',paper:'#e8edf7',sky:'#7cb7ff',ok:'#6ee7a0',sun:'#f2c75c',bad:'#ff7b7b',vio:'#d2a8ff',amb:'#ffa657'},fontFamily:{sans:['"Space Grotesk"','system-ui','sans-serif'],mono:['"JetBrains Mono"','Menlo','monospace']}}}}
+</script>
+<style>
+html{scroll-behavior:smooth}
+body{background:#0c111b}
+:focus-visible{outline:2px solid #7cb7ff;outline-offset:3px;border-radius:6px}
+::selection{background:#7cb7ff;color:#0c111b}
+.ic{width:26px;height:26px;fill:none;stroke:#7cb7ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gridbg{background-image:linear-gradient(rgba(124,183,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(124,183,255,.07) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 30%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse 70% 60% at 50% 30%,#000 30%,transparent 75%)}
+.glow{background:radial-gradient(closest-side,rgba(124,183,255,.22),transparent 70%)}
+.glow3{background:radial-gradient(closest-side,rgba(210,168,255,.18),transparent 70%)}
+.glow4{background:radial-gradient(closest-side,rgba(255,166,87,.13),transparent 70%)}
+.glow2{background:radial-gradient(closest-side,rgba(110,231,160,.14),transparent 70%)}
+.glass{background:rgba(12,17,27,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.win{box-shadow:0 40px 90px -30px rgba(0,0,0,.85),0 0 0 1px rgba(124,183,255,.08);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+@media (min-width:1024px){.tilt{transform:perspective(1400px) rotateY(-6deg) rotateX(2deg)}.tilt:hover{transform:perspective(1400px) rotateY(0) rotateX(0)}}
+.tile{position:relative;overflow:hidden;background:radial-gradient(320px circle at var(--x,50%) var(--y,-60%),rgba(124,183,255,.13),transparent 60%),#131a28;transition:border-color .25s}
+.tile:hover{border-color:#3c5a8c}
+.cursor{display:inline-block;width:.6ch;background:#e8edf7;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.line{opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
+.line.show{opacity:1;transform:none}
+.flow{stroke-dasharray:6 8;animation:dash 1.1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-14}}
+.wave i{animation:wv 1.1s ease-in-out infinite;transform-origin:center}
+.wave i:nth-child(2n){animation-delay:.15s}.wave i:nth-child(3n){animation-delay:.3s}
+@keyframes wv{50%{transform:scaleY(.45)}}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details[open] .plus{transform:rotate(45deg)}
+.plus{transition:transform .2s}
+.nav a{transition:color .2s}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cursor,.flow,.wave i{animation:none}.line{opacity:1;transform:none;transition:none}.plus,.win{transition:none}.tilt{transform:none!important}}
+</style>
+</head>
+<body class="text-paper font-sans antialiased">
+
+<header class="glass sticky top-0 z-30 border-b border-line" style="padding-top:env(safe-area-inset-top,0px)">
+  <nav class="nav mx-auto max-w-6xl px-5 h-16 flex items-center justify-between" aria-label="Main">
+    <a href="#top" class="flex items-center gap-2 font-bold text-lg"><span class="grid place-items-center w-8 h-8 rounded-lg bg-panel border border-line text-sky font-mono text-sm">&gt;_</span>TermChat</a>
+    <div class="hidden xl:flex gap-6 text-soft">
+      <a class="hover:text-paper" href="#showcase">Screenshots</a><a class="hover:text-paper" href="#problem">Problem</a><a class="hover:text-paper" href="#idea">The idea</a><a class="hover:text-paper" href="#how">How it works</a><a class="hover:text-paper" href="#tour">Tour</a><a class="hover:text-paper" href="#features">Features</a><a class="hover:text-paper" href="#compare">Compare</a><a class="hover:text-paper" href="#walkthrough">After you clone</a><a class="hover:text-paper" href="#start">Get started</a><a class="hover:text-paper" href="#faq">FAQ</a>
+    </div>
+    <a href="https://github.com/rampandey8076/cli-manager" class="px-4 py-2 rounded-lg bg-sky text-ink font-bold hover:bg-paper transition-colors">View on GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+<!-- Hero -->
+<section class="relative overflow-hidden">
+  <div class="gridbg absolute inset-0" aria-hidden="true"></div>
+  <div class="glow absolute -top-40 -left-40 w-[640px] h-[640px]" aria-hidden="true"></div>
+  <div class="glow2 absolute top-20 right-0 w-[560px] h-[560px]" aria-hidden="true"></div><div class="glow3 absolute bottom-0 left-1/3 w-[520px] h-[520px]" aria-hidden="true"></div><div class="glow4 absolute -top-10 right-1/4 w-[420px] h-[420px]" aria-hidden="true"></div>
+  <div class="relative mx-auto max-w-6xl px-5 pt-16 pb-20 md:pt-24 md:pb-28 grid lg:grid-cols-[1fr_1.15fr] gap-14 items-center">
+    <div>
+      <p class="inline-flex items-center gap-2 rounded-full border border-line bg-panel/80 px-3 py-1 text-sm text-soft"><span class="w-2 h-2 rounded-full bg-ok"></span>Open source · Built by Terminal Four</p>
+      <h1 class="mt-6 text-5xl md:text-7xl font-bold leading-[1.02] tracking-tight">Private team chat that lives in your terminal.</h1>
+      <p class="mt-6 text-lg md:text-xl text-soft max-w-[48ch]">Talk, share code, send files and record voice notes. Everything is locked on your device, so even our server can’t read it.</p>
+      <div class="mt-9 flex flex-wrap gap-3">
+        <a href="#start" class="px-7 py-3.5 rounded-lg bg-sky text-ink font-bold hover:bg-paper transition-colors">Get started</a>
+        <a href="#tour" class="px-7 py-3.5 rounded-lg border border-line hover:border-sky transition-colors">See it in action</a>
+      </div>
+    </div>
+    <div class="win tilt rounded-xl border border-line bg-panel font-mono text-[12.5px] overflow-hidden" role="img" aria-label="TermChat app showing a team conversation with channels, messages and a message input">
+      <div class="flex items-center justify-between px-4 py-2.5 border-b border-line bg-deep">
+        <span class="flex items-center gap-3"><span class="flex gap-1.5" aria-hidden="true"><i class="w-2.5 h-2.5 rounded-full bg-bad"></i><i class="w-2.5 h-2.5 rounded-full bg-sun"></i><i class="w-2.5 h-2.5 rounded-full bg-ok"></i></span><b class="text-sky">TermChat</b></span>
+        <span class="flex gap-2 text-[11px]"><span class="px-2 py-0.5 rounded bg-[#12261a] text-ok">● CONNECTED</span><span class="px-2 py-0.5 rounded bg-[#12261a] text-ok">◆ E2E</span></span>
+      </div>
+      <div class="flex">
+        <div class="hidden sm:block w-40 border-r border-line p-3 text-soft space-y-1">
+          <p class="text-[10px] tracking-wider pb-1">CHANNELS</p>
+          <p class="px-2 py-1 rounded bg-[#1d3a2a] text-ok font-bold">&gt; # general</p><p class="px-2 py-1 flex justify-between"><span># bugs</span><span class="text-sun">3</span></p><p class="px-2 py-1"># deploy</p>
+          <p class="text-[10px] tracking-wider pt-3 pb-1">DIRECT</p>
+          <p class="px-2 py-1"><span class="text-ok">●</span> alex</p><p class="px-2 py-1"><span class="text-ok">●</span> sam</p><p class="px-2 py-1">○ ekta</p>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div id="chat" class="p-4 space-y-2 min-h-[290px] leading-relaxed">
+            <div class="line"><span class="text-soft">10:42</span> <b class="text-ok">alex</b>  found the reconnect bug, fix is pushed</div>
+            <div class="line"><span class="text-soft">10:44</span> <b class="text-sky">sam</b>  nice catch. keeping the draft until send is confirmed</div>
+            <div class="line ml-[3.2rem] rounded-md border border-line bg-deep p-2"><span class="text-soft">connection.py</span><br><span class="text-sky">async def</span> send_message(text):<br>&nbsp;&nbsp;receipt = <span class="text-sky">await</span> connection.send(text)</div>
+            <div class="line"><span class="text-soft">10:46</span> <b class="text-vio">ekta → you</b> <span class="px-1.5 rounded border border-[#6e4fa0] text-vio text-[10px]">PRIVATE</span>  demo starts at 3</div>
+            <div class="line"><span class="text-soft">10:47</span> <b class="text-amb">you</b>  on my way<span class="cursor">&nbsp;</span></div>
+          </div>
+          <div class="border-t border-line px-4 py-2 text-[11px]"><b class="text-sky">TO #general</b> <span class="text-ok">encrypted with the team password</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Facts strip -->
+<section class="border-y border-line bg-panel">
+  <ul class="mx-auto max-w-6xl px-5 py-6 grid grid-cols-2 lg:grid-cols-4 gap-5 text-sm">
+    <li class="flex items-center gap-3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6M3 3l18 18"/></svg><span><b class="block text-base">No account</b><span class="text-soft">Join with an invite code</span></span></li>
+    <li class="flex items-center gap-3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b class="block text-base">End-to-end encrypted</b><span class="text-soft">Locked on your device</span></span></li>
+    <li class="flex items-center gap-3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg><span><b class="block text-base">Works on Wi-Fi</b><span class="text-soft">No internet needed</span></span></li>
+    <li class="flex items-center gap-3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg><span><b class="block text-base">Open source</b><span class="text-soft">Run your own server</span></span></li>
+  </ul>
+</section>
+
+<!-- Showcase -->
+<section id="showcase" class="border-b border-line">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[22ch]">This is the real app, before you install it</h2>
+    <p class="mt-4 text-soft text-lg max-w-[56ch]">Screenshots of TermChat running in a terminal. Click any picture to enlarge it.</p>
+    <div class="mt-10 grid md:grid-cols-2 gap-8">
+      <figure><button type="button" class="shot block w-full text-left rounded-xl border border-line bg-panel overflow-hidden win hover:border-sky transition-colors" data-full="images/app-join.webp" data-alt="TermChat join screen asking for an invite code or server address, a display name and a team password" aria-label="Enlarge screenshot: TermChat join screen asking for an invite code or server address, a display name and a team password"><span class="flex gap-1.5 px-4 py-2.5 border-b border-line bg-deep" aria-hidden="true"><i class="w-2.5 h-2.5 rounded-full bg-bad"></i><i class="w-2.5 h-2.5 rounded-full bg-sun"></i><i class="w-2.5 h-2.5 rounded-full bg-ok"></i></span><img src="images/app-join.webp" alt="TermChat join screen asking for an invite code or server address, a display name and a team password" loading="lazy" class="w-full h-auto block"></button><figcaption class="mt-3"><b>1. Join a workspace</b><span class="block text-soft">Enter an invite code or server address, your name and the team password. No account is required, and passwords are never remembered.</span></figcaption></figure>
+      <figure><button type="button" class="shot block w-full text-left rounded-xl border border-line bg-panel overflow-hidden win hover:border-sky transition-colors" data-full="images/app-welcome.webp" data-alt="TermChat welcome screen listing encryption details and keyboard shortcuts" aria-label="Enlarge screenshot: TermChat welcome screen listing encryption details and keyboard shortcuts"><span class="flex gap-1.5 px-4 py-2.5 border-b border-line bg-deep" aria-hidden="true"><i class="w-2.5 h-2.5 rounded-full bg-bad"></i><i class="w-2.5 h-2.5 rounded-full bg-sun"></i><i class="w-2.5 h-2.5 rounded-full bg-ok"></i></span><img src="images/app-welcome.webp" alt="TermChat welcome screen listing encryption details and keyboard shortcuts" loading="lazy" class="w-full h-auto block"></button><figcaption class="mt-3"><b>2. Your first screen</b><span class="block text-soft">A welcome card lists the encryption in use (ChaCha20-Poly1305, X25519, blind relay) and the main shortcuts, with channels and teammates on the left.</span></figcaption></figure>
+      <figure><button type="button" class="shot block w-full text-left rounded-xl border border-line bg-panel overflow-hidden win hover:border-sky transition-colors" data-full="images/app-code.webp" data-alt="TermChat #bugs channel with a syntax-highlighted Python snippet and a Copy action" aria-label="Enlarge screenshot: TermChat #bugs channel with a syntax-highlighted Python snippet and a Copy action"><span class="flex gap-1.5 px-4 py-2.5 border-b border-line bg-deep" aria-hidden="true"><i class="w-2.5 h-2.5 rounded-full bg-bad"></i><i class="w-2.5 h-2.5 rounded-full bg-sun"></i><i class="w-2.5 h-2.5 rounded-full bg-ok"></i></span><img src="images/app-code.webp" alt="TermChat #bugs channel with a syntax-highlighted Python snippet and a Copy action" loading="lazy" class="w-full h-auto block"></button><figcaption class="mt-3"><b>3. Share code</b><span class="block text-soft">Paste a snippet and it appears with colours, line numbers and a Copy action. Each message has react, reply, pin, edit and delete buttons.</span></figcaption></figure>
+      <figure><button type="button" class="shot block w-full text-left rounded-xl border border-line bg-panel overflow-hidden win hover:border-sky transition-colors" data-full="images/app-reply.webp" data-alt="TermChat #bugs channel with a private message from ekta and a reply quoting a snippet" aria-label="Enlarge screenshot: TermChat #bugs channel with a private message from ekta and a reply quoting a snippet"><span class="flex gap-1.5 px-4 py-2.5 border-b border-line bg-deep" aria-hidden="true"><i class="w-2.5 h-2.5 rounded-full bg-bad"></i><i class="w-2.5 h-2.5 rounded-full bg-sun"></i><i class="w-2.5 h-2.5 rounded-full bg-ok"></i></span><img src="images/app-reply.webp" alt="TermChat #bugs channel with a private message from ekta and a reply quoting a snippet" loading="lazy" class="w-full h-auto block"></button><figcaption class="mt-3"><b>4. Reply and private messages</b><span class="block text-soft">Reply to a message and the quote shows above your answer. Private messages carry a PRIVATE tag, and a NEW line marks unread messages.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- Developers -->
+<section id="devs" class="relative overflow-hidden border-b border-line">
+  <div class="glow3 absolute -left-24 top-10 w-[520px] h-[520px]" aria-hidden="true"></div><div class="glow4 absolute -right-24 bottom-0 w-[520px] h-[520px]" aria-hidden="true"></div>
+  <div class="relative mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[24ch]">What a team looks like with TermChat</h2>
+    <p class="mt-4 text-soft text-lg max-w-[56ch]">Three developers, three laptops, one private conversation. Every message is locked before it leaves.</p>
+    <div class="mt-10 rounded-3xl border border-line overflow-hidden win"><svg viewBox="0 0 1200 460" class="w-full h-auto" role="img" aria-label="Three developers at their laptops sending messages to each other through a lock that scrambles them in transit">
+<defs><linearGradient id="sk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a55"/><stop offset=".5" stop-color="#3b2a66"/><stop offset="1" stop-color="#0f3b3a"/></linearGradient></defs>
+<rect width="1200" height="460" rx="24" fill="url(#sk)"/>
+<circle cx="140" cy="70" r="120" fill="#7cb7ff" opacity=".16"/><circle cx="1080" cy="90" r="140" fill="#d2a8ff" opacity=".18"/><circle cx="640" cy="440" r="170" fill="#6ee7a0" opacity=".14"/>
+<g fill="#fff" opacity=".6"><circle cx="90" cy="150" r="2"/><circle cx="330" cy="40" r="2"/><circle cx="520" cy="110" r="2"/><circle cx="880" cy="60" r="2"/><circle cx="1130" cy="230" r="2"/><circle cx="60" cy="300" r="2"/></g>
+<path d="M200 118 C 300 40, 460 30, 560 52 M1000 118 C 900 40, 740 30, 640 52 M600 150 V 98" stroke="#7cb7ff" stroke-width="2.5" fill="none" stroke-dasharray="6 8"/>
+<circle cx="600" cy="68" r="30" fill="#131a28" stroke="#7cb7ff" stroke-width="2.5"/><rect x="586" y="66" width="28" height="20" rx="4" fill="#7cb7ff"/><path d="M591 66v-6a9 9 0 0 1 18 0v6" stroke="#7cb7ff" stroke-width="3" fill="none"/>
+<text x="600" y="22" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#e8edf7">scrambled in transit</text>
+<g><rect x="100.0" y="118" width="200" height="40" rx="20" fill="#6ee7a0"/><path d="M192 157 l8 12 l8 -12z" fill="#6ee7a0"/><text x="200" y="143" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#0c111b">pushed the fix</text></g><g><rect x="505.0" y="150" width="190" height="40" rx="20" fill="#7cb7ff"/><path d="M592 189 l8 12 l8 -12z" fill="#7cb7ff"/><text x="600" y="175" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#0c111b">on it, reviewing</text></g><g><rect x="900.0" y="118" width="200" height="40" rx="20" fill="#d2a8ff"/><path d="M992 157 l8 12 l8 -12z" fill="#d2a8ff"/><text x="1000" y="143" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#0c111b">▶ voice note 0:09</text></g>
+<g><rect x="80" y="352" width="240" height="14" rx="7" fill="#25304a"/><rect x="186" y="366" width="28" height="60" fill="#1a2336"/>
+<path d="M166 262 a34 34 0 0 1 68 0 v12 h-68z" fill="#d2a8ff"/><circle cx="200" cy="222" r="27" fill="#f1c27d"/><path d="M172 218 a28 28 0 0 1 56 0 q-14-14-28-8 q-14-6-28 8z" fill="#2b1d14"/><circle cx="191" cy="226" r="2.6" fill="#0c111b"/><circle cx="209" cy="226" r="2.6" fill="#0c111b"/><path d="M193 236 q7 6 14 0" stroke="#0c111b" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="132" y="268" width="136" height="84" rx="9" fill="#0a0e17" stroke="#6ee7a0" stroke-width="2.5"/><g font-family="JetBrains Mono, monospace" font-size="10" fill="#6ee7a0"><text x="144" y="290">$ termchat</text><text x="144" y="308" fill="#e8edf7">hello team</text><text x="144" y="326" fill="#6ee7a0">◆ locked</text></g><path d="M116 352h168l-10 -8h-148z" fill="#1a2336"/></g><g><rect x="480" y="352" width="240" height="14" rx="7" fill="#25304a"/><rect x="586" y="366" width="28" height="60" fill="#1a2336"/>
+<path d="M566 262 a34 34 0 0 1 68 0 v12 h-68z" fill="#7cb7ff"/><circle cx="600" cy="222" r="27" fill="#c68642"/><path d="M572 218 a28 28 0 0 1 56 0 q-14-14-28-8 q-14-6-28 8z" fill="#14100d"/><circle cx="591" cy="226" r="2.6" fill="#0c111b"/><circle cx="609" cy="226" r="2.6" fill="#0c111b"/><path d="M593 236 q7 6 14 0" stroke="#0c111b" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="532" y="268" width="136" height="84" rx="9" fill="#0a0e17" stroke="#7cb7ff" stroke-width="2.5"/><g font-family="JetBrains Mono, monospace" font-size="10" fill="#7cb7ff"><text x="544" y="290">$ termchat</text><text x="544" y="308" fill="#e8edf7">reviewing…</text><text x="544" y="326" fill="#6ee7a0">◆ locked</text></g><path d="M516 352h168l-10 -8h-148z" fill="#1a2336"/></g><g><rect x="880" y="352" width="240" height="14" rx="7" fill="#25304a"/><rect x="986" y="366" width="28" height="60" fill="#1a2336"/>
+<path d="M966 262 a34 34 0 0 1 68 0 v12 h-68z" fill="#ffa657"/><circle cx="1000" cy="222" r="27" fill="#8d5524"/><path d="M972 218 a28 28 0 0 1 56 0 q-14-14-28-8 q-14-6-28 8z" fill="#0c0a08"/><circle cx="991" cy="226" r="2.6" fill="#0c111b"/><circle cx="1009" cy="226" r="2.6" fill="#0c111b"/><path d="M993 236 q7 6 14 0" stroke="#0c111b" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="932" y="268" width="136" height="84" rx="9" fill="#0a0e17" stroke="#d2a8ff" stroke-width="2.5"/><g font-family="JetBrains Mono, monospace" font-size="10" fill="#d2a8ff"><text x="944" y="290">$ termchat</text><text x="944" y="308" fill="#e8edf7">sending…</text><text x="944" y="326" fill="#6ee7a0">◆ locked</text></g><path d="M916 352h168l-10 -8h-148z" fill="#1a2336"/></g>
+<rect x="0" y="426" width="1200" height="34" fill="#0a0e17" opacity=".5"/>
+</svg></div>
+    <div class="mt-6 grid md:grid-cols-3 gap-4"><div class="rounded-xl border border-line border-t-4 border-t-ok bg-ink/70 p-5"><h3 class="font-bold text-lg">Sends a fix</h3><p class="mt-1 text-soft">Share the update and the code snippet in the same window.</p></div><div class="rounded-xl border border-line border-t-4 border-t-sky bg-ink/70 p-5"><h3 class="font-bold text-lg">Reviews right away</h3><p class="mt-1 text-soft">React or reply without opening another app.</p></div><div class="rounded-xl border border-line border-t-4 border-t-vio bg-ink/70 p-5"><h3 class="font-bold text-lg">Sends a voice note</h3><p class="mt-1 text-soft">Record a quick explanation instead of typing it.</p></div></div>
+  </div>
+</section>
+
+<!-- Problem -->
+<section id="problem">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[22ch]">Team chat has three quiet problems</h2>
+    <div class="mt-12 grid md:grid-cols-3 gap-6">
+      <article class="rounded-xl border border-line border-t-4 border-t-bad bg-panel overflow-hidden"><div class="p-5 pb-0 bg-gradient-to-b from-bad/10 to-transparent"><svg viewBox="0 0 240 150" class="w-full h-auto" role="img" aria-label="A server with an eye reading an open message"><rect x="14" y="40" width="86" height="58" rx="10" fill="#1a2336" stroke="#ff7b7b" stroke-width="2"/><text x="57" y="74" text-anchor="middle" font-size="14" fill="#e8edf7" font-family="JetBrains Mono, monospace">hello</text><path d="M100 69h30" stroke="#ff7b7b" stroke-width="2.5" stroke-dasharray="4 4"/><rect x="132" y="52" width="94" height="86" rx="10" fill="#1a2336" stroke="#25304a" stroke-width="2"/><rect x="144" y="66" width="70" height="10" rx="5" fill="#25304a"/><rect x="144" y="86" width="70" height="10" rx="5" fill="#25304a"/><rect x="144" y="106" width="70" height="10" rx="5" fill="#25304a"/><circle cx="204" cy="71" r="3" fill="#ff7b7b"/><circle cx="204" cy="91" r="3" fill="#ff7b7b"/><path d="M142 30c14-18 54-18 68 0c-14 18-54 18-68 0z" fill="#0c111b" stroke="#ff7b7b" stroke-width="2.5"/><circle cx="176" cy="30" r="7" fill="#ff7b7b"/></svg></div><div class="p-6"><h3 class="text-xl font-bold leading-snug">Your messages sit on someone else’s server.</h3><p class="mt-2 text-soft">Most chat apps ask you to trust the company running them. A private team conversation should stay private.</p></div></article>
+      <article class="rounded-xl border border-line border-t-4 border-t-sun bg-panel overflow-hidden"><div class="p-5 pb-0 bg-gradient-to-b from-sun/10 to-transparent"><svg viewBox="0 0 240 150" class="w-full h-auto" role="img" aria-label="A sign-up form asking for email, phone and password"><rect x="52" y="12" width="136" height="126" rx="12" fill="#1a2336" stroke="#f2c75c" stroke-width="2"/><g font-family="JetBrains Mono, monospace" font-size="10" fill="#9aa7bf"><text x="68" y="36">email</text><text x="68" y="68">phone</text><text x="68" y="100">password</text></g><rect x="68" y="40" width="104" height="14" rx="5" fill="#25304a"/><rect x="68" y="72" width="104" height="14" rx="5" fill="#25304a"/><rect x="68" y="104" width="104" height="14" rx="5" fill="#25304a"/><rect x="132" y="120" width="40" height="14" rx="7" fill="#f2c75c"/><circle cx="206" cy="38" r="16" fill="none" stroke="#f2c75c" stroke-width="2.5"/><path d="M206 28v10l7 4" stroke="#f2c75c" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></div><div class="p-6"><h3 class="text-xl font-bold leading-snug">You need an account just to say hello.</h3><p class="mt-2 text-soft">A hackathon team or a college lab wants to talk right now, not after everyone signs up with an email or phone number.</p></div></article>
+      <article class="rounded-xl border border-line border-t-4 border-t-vio bg-panel overflow-hidden"><div class="p-5 pb-0 bg-gradient-to-b from-vio/10 to-transparent"><svg viewBox="0 0 240 150" class="w-full h-auto" role="img" aria-label="Two windows, chat and code, with arrows showing constant switching"><rect x="16" y="26" width="96" height="76" rx="10" fill="#1a2336" stroke="#d2a8ff" stroke-width="2"/><text x="64" y="52" text-anchor="middle" font-size="12" fill="#d2a8ff" font-family="JetBrains Mono, monospace">chat</text><rect x="28" y="64" width="50" height="8" rx="4" fill="#25304a"/><rect x="28" y="80" width="36" height="8" rx="4" fill="#25304a"/><rect x="128" y="48" width="96" height="76" rx="10" fill="#1a2336" stroke="#7cb7ff" stroke-width="2"/><text x="176" y="74" text-anchor="middle" font-size="12" fill="#7cb7ff" font-family="JetBrains Mono, monospace">code</text><rect x="140" y="86" width="60" height="8" rx="4" fill="#25304a"/><rect x="140" y="102" width="40" height="8" rx="4" fill="#25304a"/><path d="M118 40q22-22 44 0M162 40l-8-2M162 40l-2 8M122 118q-22 22-44 0M78 118l8 2M78 118l2-8" stroke="#d2a8ff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></div><div class="p-6"><h3 class="text-xl font-bold leading-snug">Developers keep switching windows.</h3><p class="mt-2 text-soft">Code in one place, chat in another, files somewhere else. Every switch costs focus.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- Idea -->
+<section id="idea" class="border-t border-line bg-panel">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <div class="grid md:grid-cols-2 gap-12 items-center">
+      <div>
+        <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[18ch]">So we asked: what if chat lived where developers already work?</h2>
+        <p class="mt-5 text-soft text-lg max-w-[48ch]">That question became TermChat. We built it around three simple rules.</p>
+        <div class="mt-6 divide-y divide-line border-y border-line">
+          <div class="flex gap-4 py-4"><span class="mt-1.5 w-3 h-3 shrink-0 rounded-full bg-ok"></span><div><h3 class="font-bold text-lg">Lock it before it leaves</h3><p class="text-soft">Messages are encrypted on your device, so the server only carries scrambled text.</p></div></div>
+          <div class="flex gap-4 py-4"><span class="mt-1.5 w-3 h-3 shrink-0 rounded-full bg-sun"></span><div><h3 class="font-bold text-lg">Don’t ask who you are</h3><p class="text-soft">Join with an invite code and a team password. No email, no phone number.</p></div></div>
+          <div class="flex gap-4 py-4"><span class="mt-1.5 w-3 h-3 shrink-0 rounded-full bg-vio"></span><div><h3 class="font-bold text-lg">Stay in one window</h3><p class="text-soft">Chat, code, files and voice notes live in the terminal you already have open.</p></div></div>
+        </div>
+      </div>
+      <div class="rounded-xl border border-line bg-ink p-6"><svg viewBox="0 0 360 240" class="w-full h-auto" role="img" aria-label="A light bulb above a terminal window showing a chat prompt"><circle cx="180" cy="62" r="46" fill="#f2c75c" opacity=".16"/><path d="M180 26a30 30 0 0 0-17 54v10h34V80a30 30 0 0 0-17-54z" fill="#f2c75c"/><rect x="164" y="94" width="32" height="8" rx="4" fill="#9aa7bf"/><rect x="170" y="106" width="20" height="6" rx="3" fill="#9aa7bf"/><path d="M118 30l-14-10M242 30l14-10M100 62H80M280 62h-20" stroke="#f2c75c" stroke-width="3" stroke-linecap="round"/><rect x="50" y="126" width="260" height="98" rx="12" fill="#131a28" stroke="#25304a" stroke-width="2"/><circle cx="68" cy="142" r="4" fill="#ff7b7b"/><circle cx="82" cy="142" r="4" fill="#f2c75c"/><circle cx="96" cy="142" r="4" fill="#6ee7a0"/><g font-family="JetBrains Mono, monospace" font-size="14"><text x="70" y="176" fill="#6ee7a0">$ python termchat.py</text><text x="70" y="200" fill="#7cb7ff">&gt; hello team</text><text x="70" y="218" fill="#9aa7bf" font-size="11">locked on your device</text></g></svg></div>
+    </div>
+    <h3 class="mt-16 text-2xl md:text-3xl font-bold">From idea to working app</h3>
+    <ol class="mt-6 grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <li class="rounded-xl border border-line border-t-4 border-t-bad bg-ink p-5"><p class="font-bold text-bad">1</p><h3 class="mt-1 font-bold">We spot the problem</h3><p class="mt-1 text-soft text-sm">Teams want a private chat with no sign-up.</p></li>
+      <li class="rounded-xl border border-line border-t-4 border-t-sun bg-ink p-5"><p class="font-bold text-sun">2</p><h3 class="mt-1 font-bold">The idea</h3><p class="mt-1 text-soft text-sm">Chat in the terminal, with a server that can’t read it.</p></li>
+      <li class="rounded-xl border border-line border-t-4 border-t-ok bg-ink p-5"><p class="font-bold text-ok">3</p><h3 class="mt-1 font-bold">Build the core</h3><p class="mt-1 text-soft text-sm">Rooms, invite codes and group chat in Python.</p></li>
+      <li class="rounded-xl border border-line border-t-4 border-t-vio bg-ink p-5"><p class="font-bold text-vio">4</p><h3 class="mt-1 font-bold">Lock everything</h3><p class="mt-1 text-soft text-sm">End-to-end encryption, private messages, files and voice.</p></li>
+      <li class="rounded-xl border border-line border-t-4 border-t-sky bg-ink p-5"><p class="font-bold text-sky">5</p><h3 class="mt-1 font-bold">Share it</h3><p class="mt-1 text-soft text-sm">Docker, Render and this website so anyone can try it.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- How it works -->
+<section id="how" class="relative overflow-hidden border-t border-line bg-panel">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[22ch]">How it keeps your messages private</h2>
+    <p class="mt-4 text-soft text-lg max-w-[56ch]">Think of sending a letter in a locked box. The postman carries the box but never holds the key.</p>
+    <div class="mt-10 overflow-x-auto rounded-xl border border-line bg-ink">
+      <svg viewBox="0 0 900 230" class="min-w-[680px] w-full h-auto" role="img" aria-label="A message is locked on your laptop, passes through the relay as scrambled text, and is unlocked on your teammate’s laptop">
+        <g font-family="JetBrains Mono, monospace" font-size="14" text-anchor="middle">
+          <rect x="30" y="50" width="200" height="130" rx="14" fill="#131a28" stroke="#25304a"/>
+          <text x="130" y="82" fill="#9aa7bf">Your laptop</text>
+          <text x="130" y="118" fill="#e8edf7" font-size="16">hello team</text>
+          <rect x="95" y="136" width="70" height="26" rx="13" fill="#12261a" stroke="#2b6a3a"/><text x="130" y="154" fill="#6ee7a0" font-size="12">locks it</text>
+          <rect x="350" y="50" width="200" height="130" rx="14" fill="#131a28" stroke="#25304a"/>
+          <text x="450" y="82" fill="#9aa7bf">Relay server</text>
+          <text x="450" y="118" fill="#f2c75c" font-size="16">x9#Kq2…vT</text>
+          <text x="450" y="152" fill="#9aa7bf" font-size="12">can’t read it</text>
+          <rect x="670" y="50" width="200" height="130" rx="14" fill="#131a28" stroke="#25304a"/>
+          <text x="770" y="82" fill="#9aa7bf">Teammate’s laptop</text>
+          <text x="770" y="118" fill="#e8edf7" font-size="16">hello team</text>
+          <rect x="735" y="136" width="70" height="26" rx="13" fill="#12261a" stroke="#2b6a3a"/><text x="770" y="154" fill="#6ee7a0" font-size="12">unlocks</text>
+        </g>
+        <path class="flow" d="M236 115H344" stroke="#7cb7ff" stroke-width="2.5" fill="none"/><path class="flow" d="M556 115H664" stroke="#7cb7ff" stroke-width="2.5" fill="none"/>
+        <path d="M338 108l8 7-8 7M658 108l8 7-8 7" stroke="#7cb7ff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <g font-family="Space Grotesk, sans-serif" font-size="13" fill="#9aa7bf" text-anchor="middle"><text x="290" y="100">scrambled</text><text x="610" y="100">scrambled</text></g>
+      </svg>
+    </div>
+    <ol class="mt-8 grid md:grid-cols-3 border border-line rounded-xl divide-y md:divide-y-0 md:divide-x divide-line bg-ink">
+      <li class="p-6"><p class="font-bold text-sky">Step 1</p><h3 class="mt-2 text-xl font-bold">Your laptop locks the message</h3><p class="mt-2 text-soft">The key comes from the team password you typed and stays on your device.</p></li>
+      <li class="p-6"><p class="font-bold text-sun">Step 2</p><h3 class="mt-2 text-xl font-bold">The server passes it along</h3><p class="mt-2 text-soft">A blind relay carries locked messages and can’t open them. A break-in would only find scrambled text.</p></li>
+      <li class="p-6"><p class="font-bold text-ok">Step 3</p><h3 class="mt-2 text-xl font-bold">Your teammate unlocks it</h3><p class="mt-2 text-soft">Only people with the team password can read it. A private <span class="font-mono text-paper">@name</span> message has its own lock that only two people hold.</p></li>
+    </ol>
+    <div class="mt-6 grid md:grid-cols-2 gap-6">
+      <div class="rounded-xl border border-[#2b6a3a] bg-ink p-6"><h3 class="font-bold text-ok">What the server does</h3><ul class="mt-3 space-y-2 text-soft"><li>Passes locked messages to your teammates</li><li>Holds locked messages for people who are offline</li></ul></div>
+      <div class="rounded-xl border border-[#6e2a28] bg-ink p-6"><h3 class="font-bold text-bad">What the server can’t do</h3><ul class="mt-3 space-y-2 text-soft"><li>Read your group or private messages</li><li>Open your files or voice messages</li><li>Learn your team password</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- Product tour -->
+<section id="tour" class="border-t border-line">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[20ch]">See what a conversation looks like</h2>
+    <div role="tablist" aria-label="Product tour" class="mt-8 flex flex-wrap gap-2">
+      <button role="tab" id="t0" aria-selected="true" aria-controls="p0" class="tab">Group chat</button>
+      <button role="tab" id="t1" aria-selected="false" aria-controls="p1" tabindex="-1" class="tab">Private message</button>
+      <button role="tab" id="t2" aria-selected="false" aria-controls="p2" tabindex="-1" class="tab">Share code</button>
+      <button role="tab" id="t3" aria-selected="false" aria-controls="p3" tabindex="-1" class="tab">Voice message</button>
+    </div>
+    <div class="mt-6 grid lg:grid-cols-[1.4fr_1fr] gap-10 items-start">
+      <div class="win rounded-xl border border-line bg-panel font-mono text-[13px] overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-line bg-deep text-soft"><b class="text-ok">#general</b>  Everyday progress and small wins</div>
+        <div id="p0" role="tabpanel" aria-labelledby="t0" class="p-4 space-y-2 min-h-[240px]"><div><span class="text-soft">10:42</span> <b class="text-ok">alex</b>  can someone review my fix?</div><div><span class="text-soft">10:44</span> <b class="text-sky">sam</b>  on it</div><div><span class="text-soft">10:45</span> <b class="text-amb">you</b>  I’ll test a network drop first <span class="text-ok">✓ Sent</span></div><div class="flex gap-2 ml-[3.2rem]"><span class="px-2 rounded-full border border-sky bg-[#1c2a40] text-sky">👍 3</span><span class="px-2 rounded-full border border-line">🚀 1</span></div></div>
+        <div id="p1" role="tabpanel" aria-labelledby="t1" hidden class="p-4 space-y-3 min-h-[240px]"><div><span class="text-soft">10:46</span> <b class="text-vio">ekta → you</b> <span class="px-1.5 rounded border border-[#6e4fa0] text-vio text-[11px]">PRIVATE</span></div><div class="ml-[3.2rem]">the demo link is only for you, keep it safe</div><div class="ml-[3.2rem] text-soft text-[12px]">Only you and ekta can read this. Nobody else in the channel sees it, and neither does the server.</div></div>
+        <div id="p2" role="tabpanel" aria-labelledby="t2" hidden class="p-4 min-h-[240px]"><div class="rounded-lg border border-line bg-deep overflow-hidden"><div class="flex justify-between px-3 py-1.5 bg-[#1c2128] text-soft text-[12px]"><span>connection.py · Python</span><span><b class="text-sky">c</b> Copy</span></div><pre class="p-3 leading-relaxed overflow-x-auto"><span class="text-soft">41</span>  <span class="text-sky">async def</span> send_message(text):
+<span class="text-soft">42</span>      receipt = <span class="text-sky">await</span> connection.send(text)
+<span class="text-soft">43</span>      <span class="text-sky">if</span> receipt.confirmed:
+<span class="text-soft">44</span>          composer.clear_draft()</pre></div></div>
+        <div id="p3" role="tabpanel" aria-labelledby="t3" hidden class="p-4 min-h-[240px]"><div class="inline-flex items-center gap-4 rounded-lg border border-line bg-deep px-4 py-3"><span class="grid place-items-center w-10 h-10 rounded-full border border-sky bg-[#1c2a40] text-sky">▶</span><span class="wave flex items-center gap-[3px] h-8" aria-hidden="true"><i class="w-1 h-3 bg-sky rounded"></i><i class="w-1 h-5 bg-sky rounded"></i><i class="w-1 h-4 bg-sky rounded"></i><i class="w-1 h-7 bg-sky rounded"></i><i class="w-1 h-5 bg-sky rounded"></i><i class="w-1 h-8 bg-line rounded"></i><i class="w-1 h-4 bg-line rounded"></i><i class="w-1 h-6 bg-line rounded"></i><i class="w-1 h-5 bg-line rounded"></i><i class="w-1 h-7 bg-line rounded"></i></span><span>0:03 / 0:09</span><span class="text-soft">90 KB</span><span class="text-ok">◆</span></div></div>
+        <div class="border-t border-line px-4 py-2 text-[12px]"><b class="text-sky">TO #general</b> <span class="text-ok">encrypted with the team password</span></div>
+      </div>
+      <p id="cap" class="text-soft text-xl leading-relaxed" aria-live="polite">Talk to the whole team in real time. Messages show when they are sent, and you can react with an emoji.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Features bento -->
+<section id="features" class="border-t border-line bg-panel">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[20ch]">Everything a team needs, in one window</h2>
+    <div class="mt-12 grid md:grid-cols-6 gap-4">
+      <article class="tile md:col-span-2 rounded-xl border border-line p-6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><h3 class="mt-4 text-xl font-bold">Group chat</h3><p class="mt-2 text-soft">Channels for the whole team, with a typing indicator and saved drafts.</p></article>
+      <article class="tile md:col-span-4 rounded-xl border border-line p-6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3 class="mt-4 text-xl font-bold">Private messages</h3><p class="mt-2 text-soft max-w-[48ch]">Type <span class="font-mono text-paper">@name</span> and only that person can read it. Each private chat has its own lock that only two people hold.</p><p class="mt-4 font-mono text-[12px]"><b class="text-vio">ekta → you</b> <span class="px-1.5 rounded border border-[#6e4fa0] text-vio">PRIVATE</span></p></article>
+      <article class="tile md:col-span-2 rounded-xl border border-line p-6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg><h3 class="mt-4 text-xl font-bold">Code sharing</h3><p class="mt-2 text-soft">Paste a snippet with colours, line numbers and a copy button.</p></article>
+      <article class="tile md:col-span-2 rounded-xl border border-line p-6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><h3 class="mt-4 text-xl font-bold">Files and folders</h3><p class="mt-2 text-soft">Send them to the group or one teammate, locked the same way.</p></article>
+      <article class="tile md:col-span-2 rounded-xl border border-line p-6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><h3 class="mt-4 text-xl font-bold">Voice messages</h3><p class="mt-2 text-soft">Record a short note and send it with one key press.</p></article>
+      <article class="tile md:col-span-2 rounded-xl border border-line p-6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg><h3 class="mt-4 text-xl font-bold">Reactions and replies</h3><p class="mt-2 text-soft">React with an emoji or reply to one message.</p></article>
+      <article class="tile md:col-span-2 rounded-xl border border-line p-6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg><h3 class="mt-4 text-xl font-bold">Offline inbox</h3><p class="mt-2 text-soft">Messages for an absent teammate wait and open when they return.</p></article>
+      <article class="tile md:col-span-2 rounded-xl border border-line p-6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><h3 class="mt-4 text-xl font-bold">Keyboard first</h3><p class="mt-2 text-soft">Every action has a shortcut, and a command palette is one key away.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- Who it is for -->
+<section>
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[22ch]">Made for teams that need privacy fast</h2>
+    <div class="mt-10 grid md:grid-cols-3 gap-px bg-line border border-line rounded-xl overflow-hidden">
+      <div class="bg-ink p-7"><h3 class="text-xl font-bold">Hackathon teams</h3><p class="mt-2 text-soft">Start a room in seconds and share code without leaving the terminal.</p></div>
+      <div class="bg-ink p-7"><h3 class="text-xl font-bold">College labs</h3><p class="mt-2 text-soft">Host on the lab Wi-Fi with no internet and no student accounts to manage.</p></div>
+      <div class="bg-ink p-7"><h3 class="text-xl font-bold">Small dev teams</h3><p class="mt-2 text-soft">Run your own server so conversations stay in your hands.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Compare -->
+<section id="compare" class="border-t border-line bg-panel">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight">How TermChat is different</h2>
+    <div class="mt-10 overflow-x-auto rounded-xl border border-line">
+      <table class="w-full min-w-[560px] text-left">
+        <caption class="sr-only">Comparison of TermChat with WhatsApp, Discord and Slack</caption>
+        <thead class="bg-ink"><tr><th class="p-4 border-b border-line"></th><th class="p-4 border-b border-line text-sky">TermChat</th><th class="p-4 border-b border-line">WhatsApp</th><th class="p-4 border-b border-line">Discord</th><th class="p-4 border-b border-line">Slack</th></tr></thead>
+        <tbody class="bg-ink [&_td]:p-4 [&_td]:border-b [&_td]:border-line [&_th]:p-4 [&_th]:border-b [&_th]:border-line [&_th]:font-normal [&_th]:text-soft [&_tr:last-child_td]:border-b-0 [&_tr:last-child_th]:border-b-0">
+          <tr><th scope="row">No account needed</th><td class="text-ok font-bold">Yes</td><td class="text-soft">No</td><td class="text-soft">No</td><td class="text-soft">No</td></tr>
+          <tr><th scope="row">Works on Wi-Fi without internet</th><td class="text-ok font-bold">Yes</td><td class="text-soft">No</td><td class="text-soft">No</td><td class="text-soft">No</td></tr>
+          <tr><th scope="row">Runs inside the terminal</th><td class="text-ok font-bold">Yes</td><td class="text-soft">No</td><td class="text-soft">No</td><td class="text-soft">No</td></tr>
+          <tr><th scope="row">You can run your own server</th><td class="text-ok font-bold">Yes</td><td class="text-soft">No</td><td class="text-soft">No</td><td class="text-soft">No</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Walkthrough -->
+<section id="walkthrough" class="border-t border-line">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[22ch]">After you clone it: what you’ll see</h2>
+    <p class="mt-4 text-soft text-lg max-w-[56ch]">Follow the four steps from download to your first message. Steps 3 and 4 are real screenshots of the app.</p>
+    <ol class="mt-8 border-t border-line">
+      <li class="grid lg:grid-cols-[1fr_1.4fr] gap-8 items-start py-10 border-b border-line last:border-b-0"><div><span class="grid place-items-center w-10 h-10 rounded-full bg-sky text-ink font-bold">1</span><h3 class="mt-4 text-2xl font-bold">Clone and install</h3><p class="mt-2 text-soft text-lg max-w-[40ch]">Download the code and install the requirements. This takes about a minute.</p></div><div><div class="rounded-xl border border-line bg-panel font-mono text-[13px] overflow-hidden win"><div class="flex items-center justify-between px-4 py-2.5 border-b border-line bg-deep"><span class="flex gap-1.5" aria-hidden="true"><i class="w-2.5 h-2.5 rounded-full bg-bad"></i><i class="w-2.5 h-2.5 rounded-full bg-sun"></i><i class="w-2.5 h-2.5 rounded-full bg-ok"></i></span><span class="text-soft text-[11px]">Your terminal</span></div><pre class="p-4 leading-relaxed overflow-x-auto"><span class="text-ok">$</span> git clone https://github.com/rampandey8076/cli-manager.git
+<span class="text-ok">$</span> cd cli-manager
+<span class="text-ok">$</span> python -m venv venv &amp;&amp; source venv/bin/activate
+<span class="text-ok">$</span> pip install -r requirements.txt</pre></div></div></li>
+      <li class="grid lg:grid-cols-[1fr_1.4fr] gap-8 items-start py-10 border-b border-line last:border-b-0"><div><span class="grid place-items-center w-10 h-10 rounded-full bg-sun text-ink font-bold">2</span><h3 class="mt-4 text-2xl font-bold">Start the server</h3><p class="mt-2 text-soft text-lg max-w-[40ch]">One person starts the server and gets an invite code to share.</p></div><div><div class="rounded-xl border border-line bg-panel font-mono text-[13px] overflow-hidden win"><div class="flex items-center justify-between px-4 py-2.5 border-b border-line bg-deep"><span class="flex gap-1.5" aria-hidden="true"><i class="w-2.5 h-2.5 rounded-full bg-bad"></i><i class="w-2.5 h-2.5 rounded-full bg-sun"></i><i class="w-2.5 h-2.5 rounded-full bg-ok"></i></span><span class="text-soft text-[11px]">Illustration · simplified example</span></div><pre class="p-4 leading-relaxed overflow-x-auto"><span class="text-ok">$</span> python termchat.py server
+
+<span class="text-soft">Server is running</span>
+Invite code:  <span class="text-sun font-bold">7K2M-9QXA-4VB</span>
+<span class="text-soft">Share this code with your team</span></pre></div></div></li>
+      <li class="grid lg:grid-cols-[1fr_1.4fr] gap-8 items-start py-10 border-b border-line last:border-b-0"><div><span class="grid place-items-center w-10 h-10 rounded-full bg-vio text-ink font-bold">3</span><h3 class="mt-4 text-2xl font-bold">Join the room</h3><p class="mt-2 text-soft text-lg max-w-[40ch]">Everyone else opens the app and enters the invite code or server address, a name and the team password.</p></div><div><button type="button" class="shot block w-full text-left rounded-xl border border-line bg-panel overflow-hidden win hover:border-sky transition-colors" data-full="images/app-join.webp" data-alt="TermChat join screen" aria-label="Enlarge the join screen screenshot"><span class="flex gap-1.5 px-4 py-2.5 border-b border-line bg-deep" aria-hidden="true"><i class="w-2.5 h-2.5 rounded-full bg-bad"></i><i class="w-2.5 h-2.5 rounded-full bg-sun"></i><i class="w-2.5 h-2.5 rounded-full bg-ok"></i></span><img src="images/app-join.webp" alt="TermChat join screen with fields for invite code or server address, display name and team password, and Join workspace and Host a workspace buttons" loading="lazy" class="w-full h-auto block"></button><p class="mt-3 text-soft text-sm">Real screenshot. You can join a workspace or host your own, and the team password can be left blank.</p></div></li>
+      <li class="grid lg:grid-cols-[1fr_1.4fr] gap-8 items-start py-10 border-b border-line last:border-b-0"><div><span class="grid place-items-center w-10 h-10 rounded-full bg-ok text-ink font-bold">4</span><h3 class="mt-4 text-2xl font-bold">You’re in the chat</h3><p class="mt-2 text-soft text-lg max-w-[40ch]">This is the main screen after you join. The numbers show what each part does.</p></div><div><div class="relative rounded-xl border border-line overflow-hidden win"><img src="images/app-welcome.webp" alt="The TermChat main screen after joining, with numbered markers for the header, sidebar, welcome card, input bar and shortcut bar" loading="lazy" class="w-full h-auto block"><span class="absolute grid place-items-center w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sun text-ink font-bold text-sm shadow-lg" style="left:62%;top:1.8%">1</span><span class="absolute grid place-items-center w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ok text-ink font-bold text-sm shadow-lg" style="left:8%;top:45%">2</span><span class="absolute grid place-items-center w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-vio text-ink font-bold text-sm shadow-lg" style="left:82%;top:30%">3</span><span class="absolute grid place-items-center w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky text-ink font-bold text-sm shadow-lg" style="left:70%;top:89.6%">4</span><span class="absolute grid place-items-center w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amb text-ink font-bold text-sm shadow-lg" style="left:74%;top:98.8%">5</span></div>
+<ol class="mt-6 grid sm:grid-cols-2 gap-4"><li class="flex gap-3"><span class="grid place-items-center w-7 h-7 shrink-0 rounded-full bg-sun text-ink font-bold text-sm">1</span><span><b>Header</b><span class="block text-soft">Your name and relay address, plus CONNECTED, GROUP ENCRYPTED, how many people are online and a GitHub link.</span></span></li><li class="flex gap-3"><span class="grid place-items-center w-7 h-7 shrink-0 rounded-full bg-ok text-ink font-bold text-sm">2</span><span><b>Sidebar</b><span class="block text-soft">Channels, direct messages, /invite and F2 Keys buttons, and your own status.</span></span></li><li class="flex gap-3"><span class="grid place-items-center w-7 h-7 shrink-0 rounded-full bg-vio text-ink font-bold text-sm">3</span><span><b>Welcome card</b><span class="block text-soft">The encryption in use and the main shortcuts: palette, search, themes, private messages, git, code, files and voice.</span></span></li><li class="flex gap-3"><span class="grid place-items-center w-7 h-7 shrink-0 rounded-full bg-sky text-ink font-bold text-sm">4</span><span><b>Input bar</b><span class="block text-soft">Buttons to attach files (+), paste code (&lt;/&gt;), add emoji, record voice (Mic) and send.</span></span></li><li class="flex gap-3"><span class="grid place-items-center w-7 h-7 shrink-0 rounded-full bg-amb text-ink font-bold text-sm">5</span><span><b>Shortcut bar</b><span class="block text-soft">Quit, Help, Security, Theme, Files, Channels, Voice, Palette and Clear.</span></span></li></ol></div></li>
+    </ol>
+    <div id="demowrap" hidden class="mt-12"><h3 class="text-2xl font-bold">Watch it run</h3><video id="demo" controls playsinline preload="metadata" class="mt-4 w-full rounded-xl border border-line bg-deep" poster="images/app-welcome.webp"></video></div>
+  </div>
+</section>
+
+<!-- Get started -->
+<section id="start">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[22ch]">Start a private room in about a minute</h2>
+    <p class="mt-4 text-soft text-lg max-w-[56ch]">You need Python 3.9 or newer and Git. One person hosts a room, and everyone else joins with the invite code.</p>
+    <div class="mt-10 grid md:grid-cols-2 gap-6">
+      <div class="win rounded-xl border border-line bg-panel"><div class="flex items-center justify-between px-4 py-2.5 border-b border-line"><h3 class="font-bold">Set up and host</h3><button class="copy text-sm px-3 py-1 rounded-md border border-line hover:border-sky" data-target="c1">Copy</button></div><pre id="c1" class="p-4 font-mono text-[13px] overflow-x-auto leading-relaxed">git clone https://github.com/rampandey8076/cli-manager.git
+cd cli-manager
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python termchat.py server</pre></div>
+      <div class="win rounded-xl border border-line bg-panel"><div class="flex items-center justify-between px-4 py-2.5 border-b border-line"><h3 class="font-bold">Join a room</h3><button class="copy text-sm px-3 py-1 rounded-md border border-line hover:border-sky" data-target="c2">Copy</button></div><pre id="c2" class="p-4 font-mono text-[13px] overflow-x-auto leading-relaxed">python termchat.py</pre><p class="px-4 pb-4 text-soft">Enter the invite code, your name and the team password. On Windows, activate with <span class="font-mono text-paper">.\venv\Scripts\activate</span>.</p></div>
+    </div>
+    <h3 class="mt-14 text-2xl font-bold">Three ways to run the server</h3>
+    <dl class="mt-4 divide-y divide-line border-y border-line">
+      <div class="py-4 grid sm:grid-cols-[12rem_1fr] gap-1 sm:gap-6"><dt class="font-bold">On your laptop</dt><dd class="text-soft">Run it locally and share the invite code with your team.</dd></div>
+      <div class="py-4 grid sm:grid-cols-[12rem_1fr] gap-1 sm:gap-6"><dt class="font-bold">On local Wi-Fi</dt><dd class="text-soft">Use LAN mode when there is no internet: <span class="font-mono text-paper">python termchat.py server --lan</span></dd></div>
+      <div class="py-4 grid sm:grid-cols-[12rem_1fr] gap-1 sm:gap-6"><dt class="font-bold">In the cloud</dt><dd class="text-soft">Deploy with Docker, or in one click on Render, so the relay stays online all day.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- Under the hood -->
+<section class="border-t border-line">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28 grid md:grid-cols-[1fr_1.6fr] gap-10">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[14ch]">What it is built with</h2>
+    <dl class="divide-y divide-line border-y border-line">
+      <div class="py-4 grid sm:grid-cols-[11rem_1fr] gap-1 sm:gap-6"><dt class="font-bold">Python</dt><dd class="text-soft">The app and the server are written in Python and run in any terminal.</dd></div>
+      <div class="py-4 grid sm:grid-cols-[11rem_1fr] gap-1 sm:gap-6"><dt class="font-bold">WebSocket relay</dt><dd class="text-soft">Clients talk to a relay over a secure WebSocket connection (WSS).</dd></div>
+      <div class="py-4 grid sm:grid-cols-[11rem_1fr] gap-1 sm:gap-6"><dt class="font-bold">X25519 and ChaCha20-Poly1305</dt><dd class="text-soft">Standard, well-tested encryption that locks messages on your device.</dd></div>
+      <div class="py-4 grid sm:grid-cols-[11rem_1fr] gap-1 sm:gap-6"><dt class="font-bold">SQLite</dt><dd class="text-soft">A small built-in database, so there is nothing extra to install.</dd></div>
+      <div class="py-4 grid sm:grid-cols-[11rem_1fr] gap-1 sm:gap-6"><dt class="font-bold">Docker and Render</dt><dd class="text-soft">Run the relay in a container or deploy it online in one click.</dd></div>
+      <div class="py-4 grid sm:grid-cols-[11rem_1fr] gap-1 sm:gap-6"><dt class="font-bold">Automated tests</dt><dd class="text-soft">Tests and CI check the app as it grows.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="border-t border-line bg-panel">
+  <div class="mx-auto max-w-3xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight">Questions people ask</h2>
+    <div class="mt-10 divide-y divide-line border-y border-line">
+      <details class="py-4"><summary class="flex justify-between gap-4 font-bold text-lg">Is it really secure?<span class="plus text-sky text-2xl leading-none">+</span></summary><p class="mt-3 text-soft">Messages are locked on your device with well-known standard encryption (X25519 and ChaCha20-Poly1305) instead of a homemade scheme. The server only handles locked data.</p></details>
+      <details class="py-4"><summary class="flex justify-between gap-4 font-bold text-lg">Do I need an account?<span class="plus text-sky text-2xl leading-none">+</span></summary><p class="mt-3 text-soft">No. You join with an invite code, a display name and the team password.</p></details>
+      <details class="py-4"><summary class="flex justify-between gap-4 font-bold text-lg">What if someone enters the wrong team password?<span class="plus text-sky text-2xl leading-none">+</span></summary><p class="mt-3 text-soft">The messages stay locked and the app shows a clear “can’t decrypt” notice, so they know to check the password.</p></details>
+      <details class="py-4"><summary class="flex justify-between gap-4 font-bold text-lg">Does it work without internet?<span class="plus text-sky text-2xl leading-none">+</span></summary><p class="mt-3 text-soft">Yes, on the same local network, using LAN mode.</p></details>
+      <details class="py-4"><summary class="flex justify-between gap-4 font-bold text-lg">Can I host it myself?<span class="plus text-sky text-2xl leading-none">+</span></summary><p class="mt-3 text-soft">Yes. It is open source, and you can run the server on your laptop, with Docker, or on Render.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- Wallpapers -->
+<section id="wallpapers" class="border-t border-line bg-panel">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:py-28">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight max-w-[20ch]">TermChat wallpapers</h2>
+    <p class="mt-4 text-soft text-lg max-w-[56ch]">Free 1920×1080 wallpapers for your desktop. Click one to download it.</p>
+    <div class="mt-10 grid sm:grid-cols-3 gap-6"><figure><a href="images/wallpaper-aurora.jpg" download class="block rounded-xl overflow-hidden border border-line win hover:border-sky transition-colors" aria-label="Download the Aurora wallpaper"><img src="images/wallpaper-aurora.jpg" alt="Aurora wallpaper: colourful gradient with the TermChat logo" loading="lazy" class="w-full h-auto block"></a><figcaption class="mt-3 flex justify-between gap-3"><span><b>Aurora</b><span class="block text-soft text-sm">Blue, violet and green</span></span><a class="shrink-0 self-start px-3 py-1 rounded-md border border-line hover:border-sky text-sm" href="images/wallpaper-aurora.jpg" download>Download</a></figcaption></figure><figure><a href="images/wallpaper-sunset.jpg" download class="block rounded-xl overflow-hidden border border-line win hover:border-sky transition-colors" aria-label="Download the Sunset wallpaper"><img src="images/wallpaper-sunset.jpg" alt="Sunset wallpaper: colourful gradient with the TermChat logo" loading="lazy" class="w-full h-auto block"></a><figcaption class="mt-3 flex justify-between gap-3"><span><b>Sunset</b><span class="block text-soft text-sm">Amber, pink and violet</span></span><a class="shrink-0 self-start px-3 py-1 rounded-md border border-line hover:border-sky text-sm" href="images/wallpaper-sunset.jpg" download>Download</a></figcaption></figure><figure><a href="images/wallpaper-matrix.jpg" download class="block rounded-xl overflow-hidden border border-line win hover:border-sky transition-colors" aria-label="Download the Matrix wallpaper"><img src="images/wallpaper-matrix.jpg" alt="Matrix wallpaper: colourful gradient with the TermChat logo" loading="lazy" class="w-full h-auto block"></a><figcaption class="mt-3 flex justify-between gap-3"><span><b>Matrix</b><span class="block text-soft text-sm">Green and teal</span></span><a class="shrink-0 self-start px-3 py-1 rounded-md border border-line hover:border-sky text-sm" href="images/wallpaper-matrix.jpg" download>Download</a></figcaption></figure></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="relative overflow-hidden border-t border-line">
+  <div class="glow absolute left-1/2 -translate-x-1/2 -top-24 w-[720px] h-[720px]" aria-hidden="true"></div>
+  <div class="relative mx-auto max-w-3xl px-5 py-20 md:py-28 text-center">
+    <h2 class="text-3xl md:text-5xl font-bold tracking-tight">Try TermChat with your team today</h2>
+    <p class="mt-4 text-soft text-lg">Built by Terminal Four: Ram, Aaradhya, Ekta and Vedika.</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href="https://github.com/rampandey8076/cli-manager" class="px-7 py-3.5 rounded-lg bg-sky text-ink font-bold hover:bg-paper transition-colors">Open on GitHub</a>
+      <a href="#start" class="px-7 py-3.5 rounded-lg border border-line hover:border-sky transition-colors">See setup steps</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="border-t border-line" style="padding-bottom:env(safe-area-inset-bottom,0px)">
+  <div class="mx-auto max-w-6xl px-5 py-6 flex flex-wrap justify-between gap-3 text-soft text-sm"><span>TermChat</span><span class="flex gap-5"><a class="hover:text-paper" href="#wallpapers">Wallpapers</a><a class="hover:text-paper" href="https://github.com/rampandey8076/cli-manager">github.com/rampandey8076/cli-manager</a></span></div>
+</footer>
+
+<dialog id="lb" class="bg-transparent p-0 max-w-[95vw] backdrop:bg-black/80"><div class="relative"><img id="lbimg" src="" alt="" class="block max-h-[90vh] max-w-[95vw] rounded-lg border border-line"><button type="button" id="lbx" class="absolute top-3 right-3 px-3 py-1.5 rounded-md bg-ink/90 border border-line hover:border-sky">Close</button></div></dialog>
+
+<script>
+(function(){
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('#chat .line').forEach(function(el,i){
+    if(reduce){el.classList.add('show');return;}
+    setTimeout(function(){el.classList.add('show');},500+i*900);
+  });
+  var caps=['Talk to the whole team in real time. Messages show when they are sent, and you can react with an emoji.','Type @name and only that person can read it. A separate lock protects it, so the rest of the team and the server can’t.','Paste code and it appears with colours, line numbers and a copy button, ready to use.','Hold the mic key, speak, and send. The voice note is locked like any other message.'];
+  var on='tab px-4 py-2 rounded-lg border border-sky bg-[#1c2a40] text-sky',off='tab px-4 py-2 rounded-lg border border-line text-soft hover:text-paper';
+  var tabs=[].slice.call(document.querySelectorAll('.tab'));
+  function pick(n){
+    tabs.forEach(function(t,i){
+      t.setAttribute('aria-selected',i===n);t.tabIndex=i===n?0:-1;t.className=i===n?on:off;
+      document.getElementById('p'+i).hidden=i!==n;
+    });
+    document.getElementById('cap').textContent=caps[n];
+  }
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){pick(i);});
+    t.addEventListener('keydown',function(e){
+      var n=e.key==='ArrowRight'?(i+1)%4:e.key==='ArrowLeft'?(i+3)%4:-1;
+      if(n>-1){pick(n);tabs[n].focus();}
+    });
+  });
+  pick(0);
+  document.querySelectorAll('.tile').forEach(function(t){
+    t.addEventListener('mousemove',function(e){
+      var r=t.getBoundingClientRect();
+      t.style.setProperty('--x',(e.clientX-r.left)+'px');t.style.setProperty('--y',(e.clientY-r.top)+'px');
+    });
+  });
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=document.getElementById(b.dataset.target).innerText;
+      try{navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);});}
+      catch(e){b.textContent='Press Ctrl+C';}
+    });
+  });
+  var lb=document.getElementById('lb'),lbi=document.getElementById('lbimg');
+  document.querySelectorAll('.shot').forEach(function(b){
+    b.addEventListener('click',function(){lbi.src=b.dataset.full;lbi.alt=b.dataset.alt;lb.showModal();});
+  });
+  document.getElementById('lbx').addEventListener('click',function(){lb.close();});
+  lb.addEventListener('click',function(e){if(e.target===lb)lb.close();});
+  var dv=document.getElementById('demo');
+  if(dv){dv.addEventListener('loadeddata',function(){document.getElementById('demowrap').hidden=false;});dv.src='images/demo.mp4';}
+})();
+</script>
+</body>
+</html>
